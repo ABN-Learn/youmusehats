@@ -12,8 +12,11 @@ The existing homepage GA4 loader is retained. The shared script recognizes it
 and does not add a second loader, config or page_view. Other public templates
 use the same owner-supplied Measurement ID `G-GTYXBMGHDS`, with one manual
 page_view after `send_page_view:false`. Property `565829690` is retained.
-The owner authorized continued use of this ID. Dashboard stream mapping and
-Realtime validation remain separate acceptance items, not established by code.
+The owner authorized continued use of this ID. On 2026-12-05, the signed-in GA4 UI confirmed this property, stream
+16419046735 and Measurement ID. Realtime showed home, category, product,
+article and contact page titles, plus page_view and view_item.
+The optional analyticsVerified runtime flag is administrative metadata only;
+its current false value does not disable tracking or overturn this UI check.
 
 ## Existing email service
 
@@ -89,7 +92,10 @@ within its supported 24-hour period. No automatic retries or customer replies.
 
 Only generate_lead should be considered for a submission key event after
 inbox/delivery tests. Do not mark email_click, whatsapp_click or quote_click as
-successful inquiries. No GA4 key-event settings were changed without access.
+successful inquiries. No GA4 key-event settings were changed. On 2026-12-05, enhanced-measurement
+outbound clicks and form interactions were disabled in the existing stream: the
+former can expose WhatsApp query contents, and the latter is not a confirmed lead.
+Other enhanced-measurement settings were retained. Custom click/form events remain.
 Keep the private inquiry register in an existing CRM or private spreadsheet:
 reference, received_at, channel, campaign, company, country, contact, requirement,
 owner, qualification_status, quotation_id/date, sample_order_id/date,
@@ -104,17 +110,20 @@ spam checks, rate limiting, idempotency, error redaction, pageview deduplication
 event separation, privacy and success/failure form states. KV is eventually
 consistent, so its rate counter is a soft limit, not a strict atomic quota.
 
-Browser/network and GA4 Realtime checks still need separate evidence after
-deployment. On inner pages `?ym_test=1` suppresses new tracking during layout
+Production deployment 3576514 passed Cloudflare Pages checks on 2026-12-05.
+All five public page types showed one shared config and one GA loader;
+Realtime confirmed all five page titles and product view_item.
+Quote modal opened in the live browser. Custom click events still require
+per-event live Realtime acceptance; local tests alone are insufficient. On inner pages `?ym_test=1` suppresses new tracking during layout
 checks. This does not suppress the original homepage tag. No tests should
 manufacture a successful lead in production. Use only the company-controlled
 inbox for an authorized internal delivery test, and clearly label it as QA.
 
 Google account visible in the signed-in browser: `guangxingxing8@gmail.com`.
-Grant or verify Editor access on property `565829690` if needed. Do not create
-a new property or switch accounts. The latest GA4 admin view showed
-`Internal error. Please try again later.` rather than usable settings, so a
-missing role has not been proved to be the sole cause.
+Existing access worked on 2026-12-05, including stream configuration and
+Realtime. No additional GA4 authorization is currently required. If access
+is later lost, restore Editor on property `565829690` to this same account;
+do not create a new property or switch accounts.
 
 Facebook and Instagram public searches and repository links did not establish
 owner-confirmed business profiles. This means **unconfirmed**, not proof no

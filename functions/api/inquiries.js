@@ -1,4 +1,5 @@
 import { publicSettings, PRODUCTION_ORIGIN } from '../_inquiries/config.js';
+import {sendSmtp} from '../_inquiries/smtp.js';
 
 const LIMIT = 16000;
 const FIELD_LIMITS = {name:100, email:254, company:150, country:100, phone:60,
@@ -55,9 +56,11 @@ export async function onRequest({request, env}) {
     const salt=env.TURNSTILE_SECRET_KEY;
     const fingerprint=await digest(salt+JSON.stringify({fields,attribution}));
     const key='inquiry:'+input.requestId;
-    const cached=await env.INQUIRY_GUARD.get(key,'json');
+    const smtp=env.INQUIRY_TRANSPORT==='aliyun_smtp';
+    const cached=smtp ? await env.INQUIRY_RECEIPTS.prepare('SELECT fingerprint,state FROM inquiry_receipts WHERE reference=?').bind(input.requestId).first() : await env.INQUIRY_GUARD.get(key,'json');
     if (cached) {
       if (cached.fingerprint !== fingerprint) return json({error:'This submission changed. Please start a new inquiry.'},409);
+      if(smtp && cached.state!=='accepted')return json({error:'This reference is being processed or requires delivery review. Please keep this reference and contact our team.',reference:input.requestId},409);
       return json({accepted:true,reference:input.requestId});
     }
     const ip=request.headers.get('CF-Connecting-IP');
@@ -79,6 +82,7 @@ export async function onRequest({request, env}) {
       ...Object.entries(fields).map(([k,v])=>k+': '+v),
       'Campaign: '+JSON.stringify(attribution),
       '\nThis is a submitted inquiry, not yet a qualified lead or order.'].join('\n');
+    if(smtp)return submitSmtp(env,{reference:input.requestId,fingerprint,replyTo:fields.email,text});
     const result=await fetch('https://api.resend.com/emails',{
       method:'POST',signal:AbortSignal.timeout(15000),headers:{
         Authorization:'Bearer '+env.RESEND_API_KEY,'Content-Type':'application/json',
@@ -99,4 +103,23 @@ export async function onRequest({request, env}) {
     // Never expose provider responses, credentials, stack traces or form data.
     return json({error:'Submission could not be confirmed. Please retry or use WhatsApp or email.'},503);
   }
+}
+
+// Atomic D1 claim prevents concurrent SMTP submissions of the same reference.
+export async function submitSmtp(env,{reference,fingerprint,replyTo,text},send=sendSmtp){
+      const claim=await env.INQUIRY_RECEIPTS.prepare('INSERT INTO inquiry_receipts(reference,fingerprint,state,created_at) VALUES(?,?,?,?) ON CONFLICT(reference) DO NOTHING').bind(reference,fingerprint,'sending',Date.now()).run();
+      if(claim.meta?.changes!==1)return json({error:'This reference is already being processed. Please keep it and retry later.',reference:reference},409);
+      let accepted=false;
+      try{
+        await send(env,{reference:reference,replyTo:replyTo,text});accepted=true;
+        await env.INQUIRY_RECEIPTS.prepare('UPDATE inquiry_receipts SET state=? WHERE reference=?').bind('accepted',reference).run();
+        return json({accepted:true,reference:reference},202);
+      }catch(error){
+        if(accepted||error.uncertain){
+          try{await env.INQUIRY_RECEIPTS.prepare('UPDATE inquiry_receipts SET state=? WHERE reference=?').bind('uncertain',reference).run();}catch{/* original sending claim remains; do not resend */}
+          return json({error:'Delivery confirmation is pending. Please keep this reference and contact our team before sending again.',reference:reference},503);
+        }
+        await env.INQUIRY_RECEIPTS.prepare('DELETE FROM inquiry_receipts WHERE reference=? AND state=?').bind(reference,'sending').run();
+        return json({error:'Email sending failed before acceptance. Please retry or use your existing contact method.',reference:reference},502);
+      }
 }

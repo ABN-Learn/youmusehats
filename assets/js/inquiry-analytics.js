@@ -88,13 +88,7 @@
     if (!form || !['quoteForm','contact-inquiry','about-inquiry-form'].includes(form.id) || started.has(form)) return;
     started.add(form); track('form_start',{form_id:form.id});
   });
-  // Preserve all current destinations unless an owner-confirmed account is set.
-  for (const [label,url] of [['Facebook',config.facebook],['Instagram',config.instagram]]) {
-    if (!url) continue;
-    document.querySelectorAll('a[aria-label="'+label+'"],a[title="'+label+' link can be added later"]').forEach(link=>{
-      link.href=url; link.target='_blank'; link.rel='noopener noreferrer'; link.title=label;
-    });
-  }
+  // Owner-tested contact/social destinations are immutable in this phase.
   if (!config.emailEnabled || !live) return;
   const styles=document.createElement('style');
   styles.textContent='.ym-inquiry-status,.ym-inquiry-backup,.ym-inquiry-privacy,.ym-verification{grid-column:1/-1;max-width:100%;overflow-wrap:anywhere}.ym-inquiry-status{font-size:1rem;line-height:1.5}.ym-inquiry-status[data-state="error"]{color:#9b1c1c}.ym-inquiry-status[data-state="success"]{color:#14532d}.ym-inquiry-backup{font-size:.95rem}.ym-inquiry-backup a{text-decoration:underline}.ym-inquiry-privacy{font-size:.875rem;line-height:1.5}.ym-verification{overflow-x:auto}';
@@ -129,9 +123,7 @@
     const honeypot=document.createElement('input');honeypot.type='hidden';honeypot.name='website';form.appendChild(honeypot);
     const verification=document.createElement('div');verification.className='ym-verification';form.insertBefore(verification,button.closest('.wide') || button);
     const status=document.createElement('p');status.className='ym-inquiry-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');form.appendChild(status);
-    const backup=document.createElement('p');backup.className='ym-inquiry-backup';
-    backup.innerHTML='Prefer another way? <a href="https://wa.me/8618316659831" target="_blank" rel="noopener noreferrer">WhatsApp</a> or <a href="mailto:info@youmusehats.com">info@youmusehats.com</a>.';
-    form.appendChild(backup);
+    // Keep existing contact entries; do not add or rebind any links.
     const privacy=document.createElement('p');privacy.className='ym-inquiry-privacy';privacy.textContent='We use your contact and project details to respond to this inquiry. Do not include payment details, passwords or sensitive personal documents.';form.appendChild(privacy);
     forms.set(form,{button,verification,status,token:'',widget:null,pending:false,requestId:'',snapshot:'',accepted:false});
   });
@@ -152,17 +144,22 @@
     if(snapshot!==state.snapshot){state.snapshot=snapshot;state.requestId=crypto.randomUUID();}
     payload.requestId=state.requestId;payload.turnstileToken=state.token;
     state.pending=true;state.button.disabled=true;form.setAttribute('aria-busy','true');show(state,'Sending your inquiry…','pending');
+    let failureMessage='We could not confirm your submission. Please retry or use WhatsApp or info@youmusehats.com. Your details remain in this form.';
     try {
       const response=await fetch('/api/inquiries',{method:'POST',headers:{'Content-Type':'application/json'},
         credentials:'same-origin',signal:AbortSignal.timeout(30000),body:JSON.stringify(payload)});
       const result=await response.json();
-      if(!response.ok || result.accepted!==true || result.reference!==state.requestId) throw new Error('send');
+      if(!response.ok || result.accepted!==true || result.reference!==state.requestId) {
+        if(result.reference===state.requestId && typeof result.error==='string' && result.error.length<250)
+          failureMessage=result.error+' Reference: '+state.requestId+'. Your details remain in this form.';
+        throw new Error('send');
+      }
       state.accepted=true;
       show(state,'Your inquiry has been accepted for email delivery. Reference: '+result.reference+'. If you do not hear back, please contact us by WhatsApp or email.','success');
       state.button.textContent='Inquiry Submitted';
       if(!receipts.has(result.reference)){receipts.add(result.reference);track('generate_lead',{form_id:form.id,submission_reference:result.reference});}
     } catch {
-      show(state,'We could not confirm your submission. Please retry or use WhatsApp or info@youmusehats.com. Your details remain in this form.','error');
+      show(state,failureMessage,'error');
       track('inquiry_error',{form_id:form.id,error_type:'unconfirmed'});
     } finally {
       state.pending=false;state.button.disabled=state.accepted;form.removeAttribute('aria-busy');state.token='';

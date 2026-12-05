@@ -6,7 +6,7 @@ test('all five public page types receive shared behavior without secret values',
   const previous = globalThis.HTMLRewriter;
   t.after(()=>{if(previous === undefined)delete globalThis.HTMLRewriter;else globalThis.HTMLRewriter=previous;});
   globalThis.HTMLRewriter=class{
-    on(selector,handler){assert.equal(selector,'head');handler.element({append:(html)=>injected.push(html)});return this;}
+    on(selector,handler){assert.equal(selector,'head');handler.element({prepend:(html)=>assert.ok(html.includes('traffic-control.js')),append:(html)=>injected.push(html)});return this;}
     transform(response){return response;}
   };
   for(const path of ['/','/hat-styles/baseball-caps','/products/baseball-caps/classic-cap','/articles/custom-hat-moq-small-orders','/contact']){

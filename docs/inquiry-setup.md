@@ -1,5 +1,10 @@
 # YOUMUSE inquiry and analytics setup
 
+> Follow-up: see `docs/step2-final-setup.md` for the current Alibaba SMTP option,
+> D1 deduplication, internal/test exclusions and owner-tested immutable links.
+> Earlier optional social/Resend instructions below are historical context;
+> do not rebind contact/social links or create a new mail service in this phase.
+
 ## Scope and backup
 
 Baseline: `215a07dda5952580bc1eba22a291171a308371a5` in `ABN-Learn/youmusehats`.

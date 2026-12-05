@@ -9,8 +9,11 @@ export async function onRequest(context) {
       /^\/(?:api|admin|admin-preview|templates)(?:\/|$)/.test(path)) return response;
   const settings = JSON.stringify(publicSettings(context.env)).replaceAll('<', '\\u003c');
   const head = `<script type="application/json" id="youmuse-growth-config">${settings}</script>` +
-    '<script defer src="/assets/js/inquiry-analytics.js?v=20261201-step2"></script>';
+    '<script defer src="/assets/js/inquiry-analytics.js?v=20261205-final"></script>';
   return new HTMLRewriter().on('head', {
-    element(element) { element.append(head, { html: true }); },
+    element(element) {
+      element.prepend('<script src="/assets/js/traffic-control.js?v=20261205-final"></script>',{html:true});
+      element.append(head, { html: true });
+    },
   }).transform(response);
 }

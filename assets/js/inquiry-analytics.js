@@ -124,7 +124,7 @@
     const verification=document.createElement('div');verification.className='ym-verification';form.insertBefore(verification,button.closest('.wide') || button);
     const status=document.createElement('p');status.className='ym-inquiry-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');form.appendChild(status);
     // Keep existing contact entries; do not add or rebind any links.
-    const privacy=document.createElement('p');privacy.className='ym-inquiry-privacy';privacy.textContent='We use your contact and project details to respond to this inquiry. Do not include payment details, passwords or sensitive personal documents.';form.appendChild(privacy);
+    const privacy=document.createElement('p');privacy.className='ym-inquiry-privacy';privacy.textContent='We use your contact and project details to respond to this inquiry. Do not include payment details, passwords or sensitive personal documents.';const privacyLink=document.createElement('a');privacyLink.href='/privacy-policy';privacyLink.textContent=' Inquiry Privacy Policy';privacy.appendChild(privacyLink);form.appendChild(privacy);
     forms.set(form,{button,verification,status,token:'',widget:null,pending:false,requestId:'',snapshot:'',accepted:false});
   });
   document.head.appendChild(securityScript);

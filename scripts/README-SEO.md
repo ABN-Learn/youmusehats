@@ -21,3 +21,7 @@ the refresh command updates dates only for pages whose generated output changes.
 Do not run `build-product-catalogue.py` over customized product pages without
 reviewing its output: it uses a basic product template. Generate or edit detail
 pages with the intended template before refreshing discovery metadata.
+
+## Product detail SEO
+
+After editing a product detail page, run `python scripts/optimize-product-seo.py --groups 1,2,3,4` to update its search metadata, Product/BreadcrumbList graph and buying-guide links in the existing layout. The script reads visible specification fields and writes `data/product-seo.json` for auditing. Group 1 is the 32-page Dad/Baseball pilot. It does not replace pictures, edit article HTML, change contact systems or invent offers. Confirm business specifications before changing them in the visible product page.
